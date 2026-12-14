@@ -102,6 +102,12 @@ com a senha mestra original. Mantenha juntos o `cofre.json` e os arquivos
 Para desinstalar, use **Configurações → Aplicativos → Aplicativos instalados**.
 A pasta escolhida para o cofre fica separada do programa.
 
+### Tema Matte Black para o Windows
+
+Para o Windows ficar com o visual do tema Matte Black do Omarchy (papel de parede,
+modo escuro, destaque laranja, Windows Terminal e VS Code), veja
+[`windows-themes/matte-black`](windows-themes/matte-black/README.md).
+
 ## Uso
 
 - Abra **Sec Notes** pelo launcher. Se o programa já estiver aberto, o launcher

@@ -1,0 +1,27 @@
+; Matte Black - cores do tema do Omarchy (themes/matte-black/colors.toml)
+[Theme]
+DisplayName=Matte Black
+
+[Control Panel\Desktop]
+Wallpaper=__WALLPAPER__
+TileWallpaper=0
+WallpaperStyle=10
+Pattern=
+
+[Control Panel\Colors]
+Background=18 18 18
+
+[VisualStyles]
+Path=%SystemRoot%\resources\Themes\Aero\Aero.msstyles
+ColorStyle=NormalColor
+Size=NormalSize
+AutoColorization=0
+ColorizationColor=0XC4E68E0D
+SystemMode=Dark
+AppMode=Dark
+
+[Sounds]
+SchemeName=@%SystemRoot%\System32\mmres.dll,-800
+
+[MasterThemeSelector]
+MTSM=RJSPBS
