@@ -1,6 +1,6 @@
 # Sec Notes
 
-<img src="ui/unlock-logo.png" alt="Logo do Sec Notes" width="96" height="96">
+<img src="docs/icone-sn.png" alt="Ícone SN do Sec Notes" width="128" height="128">
 
 Notas adesivas (post-its) para o Omarchy e o Windows 11, com o texto
 criptografado no disco. As janelas são translúcidas e leves. No Omarchy, o
@@ -19,15 +19,45 @@ sublinhado, riscado e lista.
 > **Se você esquecer a senha, as notas não têm recuperação.** Não existe senha
 > mestra nem "esqueci minha senha".
 
+## Por que o Sec Notes existe
+
+O Sec Notes nasceu da vontade de ter um app de notas que funcionasse tanto no
+Omarchy (Linux) quanto no Windows, com as mesmas notas nos dois, sem depender da
+nuvem de uma empresa. E que fosse criptografado e seguro.
+
+Por isso:
+
+- **Conversa com os dois sistemas:** a mesma pasta de notas abre no Omarchy e no
+  Windows, com a mesma senha.
+- **Sem nuvem do app:** não há conta, servidor nem serviço do Sec Notes. As
+  notas ficam numa pasta sua, no seu computador.
+- **Criptografado:** o texto das notas é cifrado antes de ser gravado no disco, e
+  só a sua senha abre o cofre.
+- **Sincronizar é escolha sua:** para usar as notas em dois computadores, você
+  decide como levar a pasta de um para o outro. Se usar um serviço como o Google
+  Drive, ele guarda apenas os arquivos criptografados, sem acesso ao texto.
+
 ## Versões
 
 | Sistema | Versão | Download |
 |---|---|---|
-| Omarchy / Arch Linux (x86_64) | 1.2.0 | [Release `v1.2.0`](https://github.com/jean00-bit/secnotes-omarchy/releases/tag/v1.2.0): `sec-notes-1.2.0-1-x86_64.pkg.tar.zst` |
-| Windows 11 (x64) | 1.2.1 | [Release `v1.2.1-windows`](https://github.com/jean00-bit/secnotes-omarchy/releases/tag/v1.2.1-windows): `Sec.Notes_1.2.1_x64-setup.exe` |
+| Omarchy / Arch Linux (x86_64) | 1.3.2 | [Release `v1.3.2`](https://github.com/jean00-bit/secnotes-omarchy/releases/tag/v1.3.2): `Sec-Notes-1.3.2-Omarchy-x64.zip` |
+| Windows 11 (x64) | 1.3.2 | [Release `v1.3.2-windows`](https://github.com/jean00-bit/secnotes-omarchy/releases/tag/v1.3.2-windows): `Sec.Notes_1.3.2_x64-setup.exe` |
 
 As duas versões usam o mesmo formato de cofre e de notas: a mesma pasta abre
 nos dois sistemas com a mesma senha.
+
+**Novidades da 1.3:** novo ícone SN, alfinete para manter a nota por cima,
+configurações de letra e opacidade, atalhos de teclado, organização das janelas
+e sincronização sem notas repetidas. A lista completa está nas páginas das
+releases.
+
+> **Antes de atualizar da 1.2 ou anterior:** resolva as notas com a etiqueta
+> "conflito" e atualize todos os computadores que usam o mesmo cofre. A 1.3.2
+> mostra só a cópia mais recente e apaga a outra ao editar ou excluir a nota.
+
+O código-fonte da 1.3.2 ainda não está neste repositório; o código aqui é o da
+1.2.1.
 
 **Novidades da 1.2.1 (só Windows):**
 
@@ -46,14 +76,15 @@ nos dois sistemas com a mesma senha.
 
 ## Instalar no Omarchy / Arch Linux
 
-Baixe `sec-notes-1.2.0-1-x86_64.pkg.tar.zst` da release `v1.2.0` e instale pelo
-pacman:
+Baixe `Sec-Notes-1.3.2-Omarchy-x64.zip` da release `v1.3.2`, extraia, abra um
+terminal na pasta extraída e instale pelo pacman:
 
 ```bash
-sudo pacman -U ./sec-notes-1.2.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./sec-notes-1.3.2-1-x86_64.pkg.tar.zst
 ```
 
-Outra opção é clonar o repositório e rodar `./install.sh`, que compila, instala
+Outra opção é clonar o repositório e rodar `./install.sh`, que compila a versão
+do código que está aqui (1.2.1), instala
 em `~/.local` e já grava a regra do Hyprland (`./uninstall.sh` desfaz).
 
 Abra **Sec Notes** pelo launcher. O computador de destino precisa das
@@ -89,7 +120,7 @@ passo do Hyprland acima após a migração.
 
 ## Instalar no Windows 11 (x64)
 
-Baixe `Sec.Notes_1.2.1_x64-setup.exe` da release `v1.2.1-windows`.
+Baixe `Sec.Notes_1.3.2_x64-setup.exe` da release `v1.3.2-windows`.
 Se já tiver uma versão anterior, feche o Sec Notes pelo ícone perto do relógio
 e instale por cima. Execute o instalador e abra **Sec Notes** no menu Iniciar. A instalação é por
 usuário. Se o WebView2 estiver ausente, o instalador usa a internet para
@@ -137,25 +168,34 @@ A pasta escolhida para o cofre fica separada do programa.
 O `cofre.json` guarda a chave das notas cifrada pela sua senha. Sem ele, as
 notas não abrem: faça backup da pasta inteira.
 
-## Sincronizar entre PCs (próximo passo)
+## Sincronizar entre PCs (1.3.1 ou posterior)
 
-Como a pasta só tem arquivos criptografados, ela pode ficar dentro de uma pasta
-sincronizada com o Google Drive. Escolha a mesma pasta nos dois PCs e use a
-mesma senha.
+Use a mesma pasta criptografada, com o mesmo `cofre.json` e senha, nos dois
+computadores. O Sec Notes continua sem acessar a internet: Google Drive, rclone
+ou outro sincronizador é responsável por levar os arquivos entre as máquinas.
 
-- **No segundo PC, espere a pasta terminar de sincronizar antes de abrir o
-  programa.** Se ela ainda parecer vazia, o programa ofereceria criar um cofre
-  novo, diferente do primeiro. Se aparecer uma cópia do cofre (por exemplo
-  `cofre (1).json`), o programa avisa e não cria outro: confira a pasta.
-- Recomendado: `rclone bisync`, que guarda as duas versões quando há conflito.
-  `rclone mount` também funciona, com `--vfs-cache-mode writes`, mas uma nota
-  aberta não se atualiza sozinha quando muda no outro PC: feche e abra de novo.
-- O programa nunca sobrescreve uma versão que não leu: se a nota mudou no outro
-  PC, ele grava uma cópia, e as duas aparecem na lista com a etiqueta
-  "conflito". Abra as duas, junte o texto e exclua a que sobrar.
-- Mas se a ferramenta de sincronização sobrescrever um arquivo sem fazer cópia,
-  a edição mais antiga se perde. Isso só acontece se a mesma nota for editada
-  nos dois PCs antes de sincronizar.
+- Atualize **ambos** os computadores para a 1.3.1 ou posterior antes de voltar a sincronizar.
+  Os cofres e notas existentes continuam legíveis e não precisam ser recriados.
+- Espere a sincronização terminar antes de abrir o programa no segundo PC e
+  antes de trocar de computador. Nunca crie um novo cofre numa pasta ainda vazia
+  por atraso da sincronização.
+- Cada nota tem um ID permanente. A lista consolida arquivos com o mesmo ID
+  mesmo quando o sincronizador os renomeia. A versão mais recente é lida; ao
+  salvar, o Sec Notes grava no nome estável e remove os aliases antigos que
+  conseguiu autenticar e que não mudaram.
+- A lista e as notas abertas se atualizam por eventos da pasta, ao focar a
+  janela e também periodicamente (até 15 segundos, além do tempo do sincronizador).
+- Não há mais cópia de conflito gerada pelo Sec Notes. Considerando uso de
+  um computador por vez, a edição atual atualiza a mesma nota; não há mesclagem
+  de edições simultâneas. Evite editar em dois computadores sem sincronizar.
+- **Exclusão definitiva no aplicativo:** o Sec Notes mantém um marcador
+  autenticado `<id>.deleted` contendo somente o ID criptografado, sem texto ou
+  cor, e remove os arquivos legíveis da nota. Se uma cópia antiga voltar a
+  aparecer no cofre, será ocultada e removida. Mantenha os marcadores sincronizados;
+  não os apague. O aplicativo não tem lixeira nem restauração de notas.
+- O serviço de sincronização, o sistema de arquivos, backups ou a lixeira da
+  nuvem podem conservar cópias externas. O Sec Notes não consegue apagá-las nem
+  garantir eliminação forense do armazenamento.
 
 ## Limites conhecidos
 
