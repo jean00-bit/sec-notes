@@ -1,4 +1,4 @@
-# Sec Notes
+# Sec Notes – Notas seguras
 
 <img src="docs/icone-sn.png" alt="Ícone SN do Sec Notes" width="128" height="128">
 
@@ -41,8 +41,8 @@ Por isso:
 
 | Sistema | Versão | Download |
 |---|---|---|
-| Omarchy / Arch Linux (x86_64) | 1.3.2 | [Release `v1.3.2`](https://github.com/jean00-bit/secnotes-omarchy/releases/tag/v1.3.2): `Sec-Notes-1.3.2-Omarchy-x64.zip` |
-| Windows 11 (x64) | 1.3.2 | [Release `v1.3.2-windows`](https://github.com/jean00-bit/secnotes-omarchy/releases/tag/v1.3.2-windows): `Sec.Notes_1.3.2_x64-setup.exe` |
+| Omarchy / Arch Linux (x86_64) | 1.3.2 | [Release `v1.3.2`](https://github.com/jean00-bit/sec-notes/releases/tag/v1.3.2): `Sec-Notes-1.3.2-Omarchy-x64.zip` |
+| Windows 11 (x64) | 1.3.2 | [Release `v1.3.2-windows`](https://github.com/jean00-bit/sec-notes/releases/tag/v1.3.2-windows): `Sec.Notes_1.3.2_x64-setup.exe` |
 
 As duas versões usam o mesmo formato de cofre e de notas: a mesma pasta abre
 nos dois sistemas com a mesma senha.
