@@ -39,6 +39,12 @@ Por isso:
 
 ## Versões
 
+O código desta árvore corresponde à **1.3.3**. Esta versão reúne o código, os testes e os ícones da série 1.3, sem mudanças de funcionalidade em relação aos instaladores 1.3.2.
+
+Consulte as [releases](https://github.com/jean00-bit/sec-notes/releases) para ver os pacotes disponíveis.
+
+### Downloads da versão anterior
+
 | Sistema | Versão | Download |
 |---|---|---|
 | Omarchy / Arch Linux (x86_64) | 1.3.2 | [Release `v1.3.2`](https://github.com/jean00-bit/sec-notes/releases/tag/v1.3.2): `Sec-Notes-1.3.2-Omarchy-x64.zip` |
@@ -56,8 +62,9 @@ releases.
 > "conflito" e atualize todos os computadores que usam o mesmo cofre. A 1.3.2
 > mostra só a cópia mais recente e apaga a outra ao editar ou excluir a nota.
 
-O código-fonte da 1.3.2 ainda não está neste repositório; o código aqui é o da
-1.2.1.
+Os arquivos automáticos de código-fonte das tags históricas `v1.3.2` e
+`v1.3.2-windows` correspondem à 1.2.1. Para compilar a série 1.3, use
+a revisão atual ou a tag da versão 1.3.3 quando publicada.
 
 **Novidades da 1.2.1 (só Windows):**
 
@@ -83,8 +90,7 @@ terminal na pasta extraída e instale pelo pacman:
 sudo pacman -U ./sec-notes-1.3.2-1-x86_64.pkg.tar.zst
 ```
 
-Outra opção é clonar o repositório e rodar `./install.sh`, que compila a versão
-do código que está aqui (1.2.1), instala
+Outra opção é clonar o repositório e rodar `./install.sh`, que compila a 1.3.3, instala
 em `~/.local` e já grava a regra do Hyprland (`./uninstall.sh` desfaz).
 
 Abra **Sec Notes** pelo launcher. O computador de destino precisa das
@@ -94,7 +100,7 @@ Na primeira execução, escolha uma pasta:
 
 - **Cofre novo:** escolha uma pasta vazia e crie a senha mestra.
 - **Cofre existente:** disponibilize a pasta inteira, com `cofre.json` e os
-  arquivos `.note`, e digite a senha mestra original. Se a pasta for
+  arquivos `.note` e `.deleted` existentes, e digite a senha mestra original. Se a pasta for
   sincronizada, espere a sincronização terminar antes de escolhê-la.
 
 O pacote contém o programa, os ícones e a entrada do launcher. A seleção da
@@ -128,17 +134,20 @@ obtê-lo.
 
 Você pode criar um cofre vazio ou escolher a pasta de um cofre do Omarchy
 com a senha mestra original. Mantenha juntos o `cofre.json` e os arquivos
-`.note`. As preferências ficam em `%APPDATA%\sec-notes`.
+`.note` e `.deleted`. As preferências ficam em `%APPDATA%\sec-notes`.
 
 Para desinstalar, use **Configurações → Aplicativos → Aplicativos instalados**.
 A pasta escolhida para o cofre fica separada do programa.
+
+### Compilar no Windows
+
+Instale Rust stable MSVC x64, Visual Studio Build Tools com C++ e Windows SDK, Node.js LTS com npm e o WebView2. Na raiz do projeto, execute `Compilar-Windows.cmd`. O script executa os testes e gera o instalador NSIS. Consulte o [roteiro de validação](docs/validacao-1.3.md).
 
 ## Uso
 
 - Abra **Sec Notes** pelo launcher. Se o programa já estiver aberto, o launcher
   traz a lista para frente.
-- **Lista:** no topo, `+` cria uma nota, o cadeado bloqueia e `⚙` troca a
-  pasta das notas. Arraste a lista pelo topo; a alça `◢` no canto muda o
+- **Lista:** no topo, `+` cria uma nota, o cadeado bloqueia e `⚙` abre as configurações, onde você pode trocar a pasta das notas. Arraste a lista pelo topo; a alça `◢` no canto muda o
   tamanho. Dá para escrever direto nos cartões da lista.
 - **Cartão:** o marcador ● mostra a cor; clique nele para trocar. `↗` solta a
   nota na tela como janela flutuante; enquanto ela estiver solta, o cartão
@@ -149,6 +158,8 @@ A pasta escolhida para o cofre fica separada do programa.
   outra nota e `☰` abre a lista. Para fechar, use o fechamento da janela do
   sistema: no Omarchy, Super+W ou o × da barra de título; no Windows, o × da
   janela.
+- O alfinete fixa a nota. Nas configurações, ajuste a fonte, a opacidade, os atalhos e a restauração da posição. O botão de janelas organiza ou recolhe as notas abertas.
+- Use Ctrl+Alt+N para criar, Ctrl+Alt+L para abrir a lista e Ctrl+Alt+B para bloquear. No Windows os atalhos podem ser globais. No Omarchy funcionam com o app em foco. Para usá-los globalmente, associe no Hyprland os comandos `sec-notes --nova`, `sec-notes` e `sec-notes --bloquear` com o aplicativo em execução.
 - Ao desbloquear, só a lista abre. Cada nota abre quando você pede, ao lado da
   lista e na área de trabalho atual; notas que cairiam no mesmo lugar ficam em
   cascata.
@@ -161,7 +172,7 @@ A pasta escolhida para o cofre fica separada do programa.
 
 | O quê | Onde |
 |---|---|
-| Notas (criptografadas) | a pasta que você escolheu: `cofre.json` + `*.note` |
+| Notas (criptografadas) | a pasta que você escolheu: `cofre.json` + `*.note` + marcadores `*.deleted` |
 | Pasta escolhida e posições das janelas | Omarchy: `~/.config/sec-notes/local.json`; Windows: `%APPDATA%\sec-notes` (sem texto de nota) |
 | Dados temporários do navegador interno | Omarchy: `$XDG_RUNTIME_DIR/sec-notes/` (na memória; apagado ao sair); Windows: pasta temporária do usuário |
 

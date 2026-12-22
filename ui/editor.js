@@ -1,5 +1,5 @@
 // Shared note editor: the floating note and every list card use criarEditor(). It loads
-// the note, saves it with its base hash, and keeps the conflict-copy rules of note.js.
+// the note, saves it with its base hash, using its permanent ID.
 // Also criarMarcador(): the colored dot with its inline color popover.
 (() => {
   'use strict';
@@ -8,7 +8,6 @@
   const CORES = ['verde', 'amarelo', 'vermelho', 'azul'];
   const NOMES = { verde: 'Verde', amarelo: 'Amarelo', vermelho: 'Vermelho', azul: 'Azul' };
   const DEBOUNCE_MS = 1000;
-  const MSG_CONFLITO = 'Esta nota foi alterada em outro PC. As duas versões estão na lista.';
 
   // WebKit writes <strike> for strikeThrough (and may write strong/em); the backend only
   // keeps b, i, u, s, ul, li, br, div, p. Map them before saving so nothing is lost.
@@ -35,7 +34,7 @@
 
   /**
    * opts: el (contenteditable element), file, id, cor, editavel (bool, default true),
-   * focarAoCarregar (bool), onCor(cor), onSalvo(conflito: bool), onErro(msg).
+   * focarAoCarregar (bool), onCor(cor), onSalvo(), onErro(msg).
    * Returns { iniciar, recarregar, salvar, marcar, definirCor, setEditavel, destruir,
    * get file, get id, get cor, get hash, get dirty, get carregada }.
    */
@@ -71,40 +70,52 @@
       }, ms);
     }
 
+    function excluirDaTela() {
+      dirty = false;
+      carregada = false;
+      destruir();
+      editor.innerHTML = '';
+      editor.contentEditable = 'false';
+      if (opts.onExcluida) opts.onExcluida();
+    }
+
+    // List snapshots already contain authenticated, sanitized HTML. Avoid rereading the
+    // entire sync directory separately for each visible card.
+    function aplicar(n, inicial = !carregada) {
+      if (destruido || n.id !== id) return false;
+      if (!inicial) {
+        if (n.hash === base) return true;
+        if (dirty || emVoo || timer !== null) return false;
+        if (Date.now() - ultimoSalvo < 2000) return false;
+      }
+      aplicarCor(n.cor);
+      if (editor.innerHTML !== n.html) {
+        const tinhaFoco = document.activeElement === editor;
+        editor.innerHTML = n.html;
+        if (tinhaFoco && !inicial) cursorNoFim(editor);
+      }
+      base = n.hash;
+      if (inicial) {
+        editor.contentEditable = editavel ? 'true' : 'false';
+        if (opts.focarAoCarregar) cursorNoFim(editor);
+      }
+      carregada = true;
+      return true;
+    }
+
     async function carregar(inicial) {
       if (destruido) return false;
       try {
         const n = await invoke('ler_nota', { file });
         if (destruido) return false;
-        if (!inicial) {
-          if (n.hash === base) return true; // nothing new (usually our own save)
-          // Unsaved edits: keep them. The next save still sends the old base, so the backend
-          // writes a conflict copy instead of overwriting the version we did not show.
-          if (dirty || emVoo || timer !== null) return true;
-          // Right after our own save: try again once the window is over.
-          const espera = 2000 - (Date.now() - ultimoSalvo);
-          if (espera > 0) {
-            agendarRecarga(espera + 50);
-            return true;
-          }
+        if (!inicial && n.hash !== base && Date.now() - ultimoSalvo < 2000) {
+          agendarRecarga(2050 - (Date.now() - ultimoSalvo));
+          return false;
         }
-        aplicarCor(n.cor);
-        // n.html comes from the backend, which sanitized it after decrypting.
-        if (editor.innerHTML !== n.html) {
-          const tinhaFoco = document.activeElement === editor;
-          editor.innerHTML = n.html;
-          if (tinhaFoco && !inicial) cursorNoFim(editor);
-        }
-        base = n.hash;
-        if (inicial) {
-          // Editable only now: typing before the first load would be dropped.
-          editor.contentEditable = editavel ? 'true' : 'false';
-          if (opts.focarAoCarregar) cursorNoFim(editor);
-        }
-        carregada = true;
-        return true;
+        return aplicar(n, inicial);
       } catch (e) {
-        if (inicial && opts.onErro) opts.onErro(String(e));
+        if (String(e) === 'Nota excluída') excluirDaTela();
+        else if (inicial && opts.onErro) opts.onErro(String(e));
         return false;
       }
     }
@@ -130,9 +141,13 @@
           ultimoSalvo = Date.now();
           base = r.hash;
           if (r.file !== file) file = r.file;
-          if (opts.onSalvo) opts.onSalvo(!!r.conflito);
+          if (opts.onSalvo) opts.onSalvo();
           return null;
         } catch (e) {
+          if (String(e) === 'Nota excluída') {
+            excluirDaTela();
+            return null;
+          }
           dirty = true;
           if (opts.onErro) opts.onErro(String(e));
           return String(e);
@@ -144,7 +159,7 @@
     }
 
     // Reload after another window or the list changed the note. Skipped while this editor
-    // has edits of its own (its save then carries the old base, so the backend keeps both).
+    // has edits of its own. Its next save updates the same ID, never a copy.
     // First load, shared: a second caller waits for the load in flight instead of starting another.
     function iniciar() {
       if (carregada) return Promise.resolve(true);
@@ -192,6 +207,7 @@
 
     return {
       iniciar,
+      aplicar,
       recarregar,
       salvar,
       marcar,
@@ -298,5 +314,5 @@
     return Promise.race([promessa, new Promise((r) => setTimeout(() => r(msg), ms))]);
   }
 
-  window.NotasEditor = { criarEditor, criarMarcador, comLimite, MSG_CONFLITO, CORES, NOMES };
+  window.NotasEditor = { criarEditor, criarMarcador, comLimite, CORES, NOMES };
 })();

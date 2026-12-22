@@ -1,4 +1,7 @@
 pub mod app;
+mod placement;
+#[cfg(windows)]
+mod hotkeys;
 pub mod crypto;
 pub mod hypr;
 pub mod local;
@@ -41,7 +44,13 @@ pub fn run() {
     let shared = app::Shared::init();
     tauri::Builder::default()
         // Must be the first plugin registered.
-        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| app::on_second_instance(app)))
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            match argv.get(1).map(String::as_str) {
+                Some("--nova") => app::shortcut(app, "nova"),
+                Some("--bloquear") => app::shortcut(app, "bloquear"),
+                _ => app::on_second_instance(app),
+            }
+        }))
         .plugin(tauri_plugin_dialog::init())
         .manage(shared)
         .invoke_handler(tauri::generate_handler![
@@ -55,7 +64,11 @@ pub fn run() {
             app::nova_nota,
             app::abrir_nota,
             app::excluir_nota,
-            app::fechar_pelo_x,
+            app::preferencias,
+            app::configurar,
+            app::fixar_nota,
+            app::guardar_posicao,
+            app::gerenciar_janelas,
             app::abrir_lista,
             app::bloquear,
             theme::tema,
@@ -63,6 +76,8 @@ pub fn run() {
         .on_window_event(app::on_window_event)
         .setup(|app| {
             app::init_data_dir(app.handle());
+            #[cfg(windows)]
+            app::start_shortcuts(app.handle());
             #[cfg(not(windows))]
             theme::spawn_watch(app.handle().clone());
             app::open_unlock(app.handle()).map_err(std::io::Error::other)?;

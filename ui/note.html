@@ -10,6 +10,11 @@
     <span id="barra-marcador" class="barra-marcador"></span>
     <button id="b-nova" type="button" title="Nova nota">+</button>
     <div class="meio" data-tauri-drag-region></div>
+    <button id="b-fixar" type="button" title="Fixar por cima" aria-label="Fixar por cima" aria-pressed="false" disabled>
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+        <path d="M8 3h8l-1 8 3 3v2H6v-2l3-3zM12 16v6"/>
+      </svg>
+    </button>
     <button id="b-lista" type="button" title="Lista de notas">☰</button>
   </div>
   <div id="faixa" class="faixa" hidden></div>
@@ -25,6 +30,7 @@
   </div>
   <script src="tema.js"></script>
   <script src="editor.js"></script>
+  <script src="preferencias.js"></script>
   <script src="note.js"></script>
 </body>
 </html>

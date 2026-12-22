@@ -1,6 +1,6 @@
 //! Per-PC state (`local.json`): chosen folder and open-note geometry. No note text.
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -15,11 +15,47 @@ pub struct Geometry {
     pub h: i32,
 }
 
-#[derive(Serialize, Deserialize, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct Preferences {
+    pub fonte: u8,
+    pub opacidade: u8,
+    pub lembrar: bool,
+    pub atalhos: bool,
+}
+
+impl Default for Preferences {
+    fn default() -> Self {
+        Self { fonte: 14, opacidade: 74, lembrar: true, atalhos: true }
+    }
+}
+
+impl Preferences {
+    pub fn normalized(mut self) -> Self {
+        self.fonte = self.fonte.clamp(12, 24);
+        self.opacidade = self.opacidade.clamp(60, 100);
+        self
+    }
+}
+
+#[derive(Serialize, Deserialize, Default, Clone)]
 pub struct LocalState {
     pub pasta: Option<PathBuf>,
     #[serde(default)]
     pub abertas: BTreeMap<String, Geometry>,
+    #[serde(default)]
+    pub preferencias: Preferences,
+    #[serde(default)]
+    pub fixadas: BTreeSet<String>,
+}
+
+impl LocalState {
+    // Closing a window does not remove its position. Turning restoration off skips
+    // placement without destroying existing preferences.
+    pub fn saved_position(&self, key: &str) -> Option<Geometry> {
+        if !self.preferencias.lembrar { return None; }
+        self.abertas.get(key).cloned()
+    }
 }
 
 /// Config directory name. Versions before the rename to "Sec Notes" used `OLD_DIR_NAME`.
@@ -139,6 +175,35 @@ pub(crate) fn save_local_to(path: &Path, s: &LocalState) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn preferences_are_backward_compatible_and_bounded() {
+        let mut state: LocalState = serde_json::from_slice(OLD_JSON).unwrap();
+        assert_eq!(state.preferencias, Preferences::default());
+        assert!(state.fixadas.is_empty());
+        state.fixadas.insert("abc".into());
+        state.preferencias = Preferences { fonte: 100, opacidade: 1, lembrar: false, atalhos: false }.normalized();
+        let copy: LocalState = serde_json::from_slice(&serde_json::to_vec(&state).unwrap()).unwrap();
+        assert_eq!(copy.preferencias.fonte, 24);
+        assert_eq!(copy.preferencias.opacidade, 60);
+        assert!(!copy.preferencias.lembrar && !copy.preferencias.atalhos);
+        assert_eq!(copy.fixadas, state.fixadas);
+    }
+
+    #[test]
+    fn restore_per_file_is_optional_and_survives_reload() {
+        let mut state = LocalState::default();
+        state.abertas.insert("file".into(), g());
+        let path = tempfile::tempdir().unwrap();
+        let file = path.path().join("local.json");
+        save_local_to(&file, &state).unwrap();
+        let mut loaded = load_local_from(&file).unwrap();
+        assert_eq!(loaded.saved_position("file"), Some(g()));
+        assert_eq!(loaded.saved_position("file (1)"), None);
+        loaded.preferencias.lembrar = false;
+        assert_eq!(loaded.saved_position("file"), None);
+        assert!(loaded.abertas.contains_key("file"));
+    }
 
     fn g() -> Geometry {
         Geometry { workspace: "3".into(), monitor: "eDP-1".into(), x: 10, y: -20, w: 300, h: 200 }

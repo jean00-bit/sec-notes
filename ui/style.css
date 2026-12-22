@@ -409,3 +409,34 @@ body.page-unlock.ativa, body.page-list.ativa, body.page-note.ativa {
   opacity: .6;
 }
 .barra-baixo .alca:hover { color: var(--accent); }
+
+/* Preferences affect only note content. Controls keep their native size. */
+.editor, .card .corpo { font-size: var(--fonte-notas, 14px); }
+#b-fixar { display: grid; place-items: center; }
+#b-fixar[aria-pressed="true"], .btn-icone[aria-expanded="true"] {
+  background: var(--sel); color: var(--accent);
+}
+#b-fixar[aria-pressed="true"] svg { fill: currentColor; }
+#b-fixar:focus-visible { outline: 1px solid var(--accent); }
+.painel {
+  overflow-y: auto;
+  flex: none;
+  max-height: calc(100% - 78px);
+  background: var(--bg2);
+  padding: 12px;
+  gap: 12px;
+}
+.painel .acoes { flex-wrap: wrap; }
+.painel .acoes button { padding: 5px 9px; }
+.painel button:disabled { cursor: default; opacity: .5; }
+.painel .linha { display: flex; align-items: center; justify-content: space-between; }
+.painel output, #status-ajustes { color: var(--accent); }
+.painel input { accent-color: var(--accent); vertical-align: middle; margin: 0; }
+.painel input[type="range"] { width: 100%; }
+.painel form { display: grid; gap: 9px; }
+.painel details { border-top: 1px solid var(--linha); padding-top: 10px; }
+.painel summary { cursor: pointer; }
+.painel details p { overflow-wrap: anywhere; margin: 8px 0; }
+.atalhos { display: grid; grid-template-columns: 1fr auto; gap: 4px; font-size: 12px; }
+.atalhos kbd { color: var(--fg); background: var(--bg); padding: 0 5px; border-radius: 3px; }
+#painel-pasta:not([hidden]) ~ #notas, #painel-pasta:not([hidden]) ~ #vazio { display: none; }

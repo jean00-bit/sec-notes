@@ -404,3 +404,21 @@ mod tests {
         assert_ne!(place_rule_name("t"), place_rule_name("u"));
     }
 }
+
+/// Hyprland exposes pin as a toggle. Read the current state before dispatching.
+pub fn set_pinned(title: &str, desired: bool) -> Result<(), String> {
+    let clients = hyprctl_json(&["clients"]).ok_or("Hyprland indisponível")?;
+    let data: Vec<Value> = serde_json::from_str(&clients).map_err(|_| "Resposta inválida do Hyprland")?;
+    let mut matches = data.iter().filter(|c| c["title"].as_str() == Some(title)
+        && c["pid"].as_u64() == Some(u64::from(std::process::id())));
+    let c = matches.next().ok_or("Nota não encontrada no Hyprland")?;
+    if matches.next().is_some() { return Err("Janela ambígua".into()); }
+    let address = c["address"].as_str().filter(|s| valid_address(s)).ok_or("Janela inválida")?;
+    let current = c["pinned"].as_bool().ok_or("Fixação indisponível")?;
+    if current == desired { return Ok(()); }
+    if !dispatch(&format!(r#"hl.dsp.window.pin({{ window = "address:{address}" }})"#),
+                 &format!("pin address:{address}")) {
+        return Err("Não foi possível alterar a fixação no Hyprland.".into());
+    }
+    Ok(())
+}
