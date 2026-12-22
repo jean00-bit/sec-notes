@@ -6,7 +6,7 @@
   const { listen, emit } = window.__TAURI__.event;
   const janela = window.__TAURI__.window.getCurrentWindow();
   const $ = (id) => document.getElementById(id);
-  const { criarEditor, criarMarcador, comLimite, MSG_CONFLITO } = window.NotasEditor;
+  const { criarEditor, criarMarcador, comLimite } = window.NotasEditor;
   const LIMITE_FECHAR_MS = 3000;
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -25,20 +25,13 @@
     }
   }, { root: $('notas') });
 
-  async function atualizarCorpo(card) {
-    if (!card.visivel || card.emLeitura || document.activeElement === card.corpo ||
+  function atualizarCorpo(card) {
+    if (!card.visivel || document.activeElement === card.corpo ||
         card.ed.dirty || card.ed.hash === card.hash) return;
-    const hash = card.hash;
-    card.emLeitura = true;
-    try {
-      if (await card.ed.recarregar()) {
-        card.marcador.setHabilitado(!card.aberta && card.ed.carregada);
-        card.atualizarVazio();
-      }
-    } finally {
-      card.emLeitura = false;
+    if (card.ed.aplicar(card.snapshot)) {
+      card.marcador.setHabilitado(!card.aberta && card.ed.carregada);
+      card.atualizarVazio();
     }
-    if (card.hash !== hash) atualizarCorpo(card);
   }
 
   function removerCartao(card) {
@@ -117,7 +110,7 @@
 
     const confirmar = el('div', 'confirmar');
     confirmar.hidden = true;
-    confirmar.appendChild(el('span', null, 'Excluir esta nota de vez?'));
+    confirmar.appendChild(el('span', null, 'Excluir permanentemente? Não há recuperação.'));
     const sim = botao('btn-perigo', 'Excluir', 'Excluir esta nota');
     const nao = botao('btn-claro', 'Cancelar', 'Cancelar');
     confirmar.append(sim, nao);
@@ -128,14 +121,12 @@
     const data_ = el('span', 'data');
     const tag = el('span', 'tag', 'aberta');
     tag.hidden = true;
-    const badge = el('span', 'badge', 'conflito');
-    badge.hidden = !n.conflito;
     const abrir = botao('acao', '↗', 'Soltar na tela');
     const lixo = botao('acao', '', 'Excluir');
     lixo.appendChild(iconeLixeira());
 
     const topo = el('div', 'topo');
-    topo.append(marcador.el, data_, tag, badge);
+    topo.append(marcador.el, data_, tag);
     const rodape = el('div', 'rodape');
     rodape.append(abrir, lixo);
     topo.appendChild(rodape);
@@ -149,11 +140,10 @@
       marcador,
       data: data_,
       tag,
-      badge,
       aberta: !!n.aberta,
       visivel: false,
-      emLeitura: false,
       hash: n.hash,
+      snapshot: n,
       ed: null,
       setAviso(msg) {
         aviso.hidden = !msg;
@@ -172,7 +162,8 @@
       editavel: !n.aberta,
       focarAoCarregar: false,
       onCor: (cor) => marcador.setCor(cor),
-      onSalvo: (conflito) => card.setAviso(conflito ? MSG_CONFLITO : ''),
+      onSalvo: () => card.setAviso(''),
+      onExcluida: () => recarregar(),
       onErro: (msg) => card.setAviso(msg),
     });
     marcador.setCor(n.cor);
@@ -237,13 +228,13 @@
 
   function atualizarCartao(card, n) {
     card.hash = n.hash;
+    card.snapshot = n;
     if (!card.ed.carregada) {
       card.corpo.textContent = n.preview;
       card.marcador.setCor(n.cor);
       card.atualizarVazio();
     }
     card.data.textContent = data(n.editada_em);
-    card.badge.hidden = !n.conflito;
     card.tag.hidden = !n.aberta;
     card.el.classList.toggle('aberta', !!n.aberta);
     if (n.aberta !== card.aberta) {
@@ -273,6 +264,11 @@
 
   function render(lista) {
     ultimo = lista;
+    if (lista.pasta_indisponivel) {
+      $('indisponivel').hidden = false;
+      return;
+    }
+    window.NotasPreferencias.contagem(lista.notas.filter((n) => n.aberta).length);
     const porArquivo = new Map(cartoes.map((c) => [c.ed.file, c]));
     const noLista = new Set(lista.notas.map((n) => n.file));
     for (let i = cartoes.length - 1; i >= 0; i--) {
@@ -331,26 +327,12 @@
   $('b-bloquear').addEventListener('click', () => {
     invoke('bloquear').catch((e) => erroGeral(String(e)));
   });
-  $('b-pasta').addEventListener('click', async () => {
-    const painel = $('painel-pasta');
-    if (!painel.hidden) {
-      painel.hidden = true;
-      return;
-    }
-    try {
-      const { pasta } = await invoke('estado_inicial');
-      $('pasta-atual').textContent = pasta || '';
-    } catch (_) {
-      $('pasta-atual').textContent = '';
-    }
-    painel.hidden = false;
-  });
-  $('b-fechar-painel').addEventListener('click', () => { $('painel-pasta').hidden = true; });
+  listen('erro-atalho', ({ payload }) => erroGeral(String(payload)));
   $('b-trocar').addEventListener('click', async () => {
     try {
       // A different folder locks the app (this window closes); the same one changes nothing.
       await invoke('escolher_pasta');
-      $('painel-pasta').hidden = true;
+      window.NotasPreferencias.fechar();
     } catch (e) {
       erroGeral(String(e));
     }
@@ -386,7 +368,6 @@
   }).catch(() => {});
 
   listen('notas-mudaram', recarregar);
-  listen('nota-salva-conflito', recarregar);
   // Note windows opening or closing change the "aberta" flags; the backend says so.
   listen('janelas-mudaram', recarregar);
   janela.onFocusChanged(({ payload }) => { if (payload && !primeiraLeitura) recarregar(); }).catch(() => {});

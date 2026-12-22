@@ -49,7 +49,7 @@ fn header() -> [u8; 6] {
     h
 }
 
-fn valid_id(id: &str) -> bool {
+pub fn valid_id(id: &str) -> bool {
     id.len() == 32 && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
@@ -75,6 +75,21 @@ pub fn decode_note(key: &SecretKey, bytes: &[u8]) -> Result<Note, NoteError> {
     }
     note.html = sanitize_html(&note.html);
     Ok(note)
+}
+
+// An authenticated deletion marker contains only the permanent ID, never note content.
+pub const DELETED_MAGIC: &[u8; 4] = b"NSD1";
+
+pub fn encode_deleted(key: &SecretKey, id: &str) -> Vec<u8> {
+    let mut out = DELETED_MAGIC.to_vec();
+    out.extend(seal(key, DELETED_MAGIC, id.as_bytes()));
+    out
+}
+
+pub fn decode_deleted(key: &SecretKey, bytes: &[u8]) -> Option<String> {
+    if !bytes.starts_with(DELETED_MAGIC) { return None; }
+    let id = String::from_utf8(open(key, DELETED_MAGIC, &bytes[4..]).ok()?).ok()?;
+    valid_id(&id).then_some(id)
 }
 
 #[cfg(test)]

@@ -6,7 +6,7 @@
   const { listen, emit } = window.__TAURI__.event;
   const janela = window.__TAURI__.window.getCurrentWindow();
   const $ = (id) => document.getElementById(id);
-  const { criarEditor, criarMarcador, comLimite, MSG_CONFLITO } = window.NotasEditor;
+  const { criarEditor, criarMarcador, comLimite } = window.NotasEditor;
   const LIMITE_FECHAR_MS = 3000;
 
   const params = new URLSearchParams(location.search);
@@ -29,10 +29,8 @@
     cor: 'amarelo',
     focarAoCarregar: true,
     onCor: (c) => marcador.setCor(c),
-    onSalvo: (conflito) => {
-      if (conflito) faixa(MSG_CONFLITO);
-      else if ($('faixa').textContent !== MSG_CONFLITO) faixa('');
-    },
+    onSalvo: () => faixa(''),
+    onExcluida: () => { faixa('Nota excluída'); janela.close().catch(() => {}); },
     onErro: (msg) => faixa(msg),
   });
   marcador.setCor(ed.cor);
@@ -75,7 +73,9 @@
   // On a system close request, save first. If the save fails, keep the window open once
   // so the text is not lost silently; a second close discards.
   janela.onCloseRequested(async (ev) => {
+    const posicao = comLimite(invoke('guardar_posicao').catch(() => {}), 800, null);
     const err = await comLimite(ed.salvar(), LIMITE_FECHAR_MS, 'Tempo esgotado ao salvar.');
+    await posicao;
     if (!err || err === 'Bloqueado') {
       falhouAoFechar = false;
       return;
@@ -94,6 +94,7 @@
   });
 
   listen('notas-mudaram', () => ed.recarregar());
+  janela.onFocusChanged(({ payload }) => { if (payload) ed.recarregar(); }).catch(() => {});
 
   if (file && id) ed.iniciar().then((ok) => { if (ok) faixa(''); });
   else faixa('Nota inválida');

@@ -9,19 +9,52 @@
   <header data-tauri-drag-region>
     <button id="b-nova" class="btn-icone" type="button" title="Nova nota">+</button>
     <span class="espaco" data-tauri-drag-region></span>
+    <button id="b-janelas" class="btn-icone" type="button" title="Gerenciar janelas" aria-label="Gerenciar janelas" aria-expanded="false" aria-controls="painel-janelas">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="8" width="13" height="13" rx="2"/><path d="M8 5V4a1 1 0 0 1 1-1h11a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-1"/></svg>
+    </button>
     <button id="b-bloquear" class="btn-icone" type="button" title="Bloquear">
       <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
     </button>
-    <button id="b-pasta" class="btn-icone" type="button" title="Trocar a pasta das notas">⚙</button>
+    <button id="b-pasta" class="btn-icone" type="button" title="Configurações" aria-label="Configurações" aria-expanded="false" aria-controls="painel-pasta">⚙</button>
   </header>
 
-  <section id="painel-pasta" class="painel" hidden>
-    <p>Pasta das notas: <span id="pasta-atual"></span></p>
-    <p class="aviso">Trocar a pasta bloqueia o programa e pede a senha do cofre da nova pasta.</p>
+  <section id="painel-janelas" class="painel" aria-label="Janelas abertas" hidden>
+    <strong id="total-janelas">Nenhuma nota aberta</strong>
     <div class="acoes">
-      <button id="b-trocar" class="btn" type="button">Escolher outra pasta</button>
-      <button id="b-fechar-painel" class="btn-claro" type="button">Cancelar</button>
+      <button id="organizar" class="btn-claro" type="button" disabled>Organizar em cascata</button>
+      <button id="recolher" class="btn-claro" type="button" disabled>Recolher todas</button>
     </div>
+  </section>
+
+  <section id="painel-pasta" class="painel" aria-label="Configurações" hidden>
+    <div class="linha"><strong>Configurações</strong>
+      <button id="b-fechar-painel" class="btn-icone" type="button" aria-label="Fechar configurações">×</button>
+    </div>
+    <form id="preferencias">
+      <label for="fonte" class="linha">Tamanho da letra <output id="valor-fonte" for="fonte"></output></label>
+      <input type="range" id="fonte" min="12" max="24" step="1">
+      <label for="opacidade" class="linha">Opacidade do fundo <output id="valor-opacidade" for="opacidade"></output></label>
+      <input type="range" id="opacidade" min="60" max="100" step="1">
+      <label><input type="checkbox" id="lembrar"> Lembrar posição e tamanho das notas</label>
+      <label><input type="checkbox" id="atalhos"> <span id="tipo-atalhos">Atalhos de teclado</span></label>
+      <div class="atalhos">
+        <span>Nova nota</span><kbd>Ctrl + Alt + N</kbd>
+        <span>Lista</span><kbd>Ctrl + Alt + L</kbd>
+        <span>Bloquear</span><kbd>Ctrl + Alt + B</kbd>
+      </div>
+      <p id="aviso-atalhos" role="status" class="aviso" hidden></p>
+      <div class="acoes">
+        <button id="salvar-ajustes" class="btn" type="submit">Salvar</button>
+        <button id="padrao" class="btn-claro" type="button">Restaurar padrão</button>
+      </div>
+      <p id="status-ajustes" role="status" hidden></p>
+    </form>
+    <details>
+      <summary>Pasta do cofre</summary>
+      <p id="pasta-atual"></p>
+      <p class="aviso">Trocar a pasta bloqueia o programa e pede a senha do novo cofre.</p>
+      <button id="b-trocar" class="btn-claro" type="button">Escolher outra pasta</button>
+    </details>
   </section>
 
   <div class="avisos">
@@ -35,6 +68,7 @@
   <button id="alca" class="alca" type="button" title="Redimensionar">◢</button>
   <script src="tema.js"></script>
   <script src="editor.js"></script>
+  <script src="preferencias.js"></script>
   <script src="list.js"></script>
 </body>
 </html>
