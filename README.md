@@ -45,12 +45,12 @@ A correção respeita a opção de restaurar posições e mantém o formato do c
 
 Consulte as [releases](https://github.com/jean00-bit/sec-notes/releases) para ver os pacotes disponíveis.
 
-### Downloads da versão anterior
+### Downloads da versão 1.3.4
 
 | Sistema | Versão | Download |
 |---|---|---|
-| Omarchy / Arch Linux (x86_64) | 1.3.2 | [Release `v1.3.2`](https://github.com/jean00-bit/sec-notes/releases/tag/v1.3.2): `Sec-Notes-1.3.2-Omarchy-x64.zip` |
-| Windows 11 (x64) | 1.3.2 | [Release `v1.3.2-windows`](https://github.com/jean00-bit/sec-notes/releases/tag/v1.3.2-windows): `Sec.Notes_1.3.2_x64-setup.exe` |
+| Omarchy / Arch Linux (x86_64) | 1.3.4 | [Release `v1.3.4`](https://github.com/jean00-bit/sec-notes/releases/tag/v1.3.4): `Sec-Notes-1.3.4-Omarchy-x64.zip` |
+| Windows 11 (x64) | 1.3.4 | [Release `v1.3.4-windows`](https://github.com/jean00-bit/sec-notes/releases/tag/v1.3.4-windows): `Sec.Notes_1.3.4_x64-setup.exe` |
 
 As duas versões usam o mesmo formato de cofre e de notas: a mesma pasta abre
 nos dois sistemas com a mesma senha.
@@ -61,12 +61,12 @@ e sincronização sem notas repetidas. A lista completa está nas páginas das
 releases.
 
 > **Antes de atualizar da 1.2 ou anterior:** resolva as notas com a etiqueta
-> "conflito" e atualize todos os computadores que usam o mesmo cofre. A 1.3.2
+> "conflito" e atualize todos os computadores que usam o mesmo cofre. A partir da 1.3.2, o app
 > mostra só a cópia mais recente e apaga a outra ao editar ou excluir a nota.
 
 Os arquivos automáticos de código-fonte das tags históricas `v1.3.2` e
 `v1.3.2-windows` correspondem à 1.2.1. Para compilar a série 1.3, use
-a revisão atual.
+a tag `v1.3.4` ou a revisão atual.
 
 **Novidades da 1.2.1 (só Windows):**
 
@@ -85,11 +85,12 @@ a revisão atual.
 
 ## Instalar no Omarchy / Arch Linux
 
-Baixe `Sec-Notes-1.3.2-Omarchy-x64.zip` da release `v1.3.2`, extraia, abra um
+Baixe `Sec-Notes-1.3.4-Omarchy-x64.zip` da release `v1.3.4`, extraia, abra um
 terminal na pasta extraída e instale pelo pacman:
 
 ```bash
-sudo pacman -U ./sec-notes-1.3.2-1-x86_64.pkg.tar.zst
+sha256sum -c SHA256SUMS.txt
+sudo pacman -U ./sec-notes-1.3.4-1-x86_64.pkg.tar.zst
 ```
 
 Outra opção é clonar o repositório e rodar `./install.sh`, que compila a 1.3.4, instala
@@ -128,7 +129,7 @@ passo do Hyprland acima após a migração.
 
 ## Instalar no Windows 11 (x64)
 
-Baixe `Sec.Notes_1.3.2_x64-setup.exe` da release `v1.3.2-windows`.
+Baixe `Sec.Notes_1.3.4_x64-setup.exe` da release `v1.3.4-windows`.
 Se já tiver uma versão anterior, feche o Sec Notes pelo ícone perto do relógio
 e instale por cima. Execute o instalador e abra **Sec Notes** no menu Iniciar. A instalação é por
 usuário. Se o WebView2 estiver ausente, o instalador usa a internet para
