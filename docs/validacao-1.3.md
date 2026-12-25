@@ -1,6 +1,6 @@
-# Sec Notes 1.3.3 | Validação antes da publicação
+# Sec Notes 1.3.4 | Validação antes da publicação
 
-Base: 21982ac59b45b540d42cb81b34f377f1d59076ba. Use um cofre descartável.
+Base: f9a966eb85d1b3c9908bf054361cc5fbf02e7acf. Use um cofre descartável.
 A atualização não exige migração dos arquivos do cofre.
 
 ## Testes automatizados
@@ -34,6 +34,15 @@ A atualização não exige migração dos arquivos do cofre.
 
 No Omarchy repetir a movimentação, fixação, mudança de área de trabalho e
 os comandos de segunda instância. A integração de janelas requer Hyprland.
+
+## Bloqueio no Omarchy com Hyprland
+
+- [ ] Ativar a restauração de posições, deixar a lista na área 2 e uma nota
+      na área 3. Bloquear a tela na área 5 e desbloquear o cofre.
+- [ ] Conferir que a lista voltou à área 2. Reabrir a nota e conferir que
+      ela voltou à área 3, mesmo se a área ficou vazia durante o bloqueio.
+- [ ] Repetir com a restauração desativada e conferir que as janelas abrem
+      na área atual. Testar também uma nota fixada e um monitor desconectado.
 
 ## Fora desta entrega
 

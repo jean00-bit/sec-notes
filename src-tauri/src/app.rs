@@ -277,6 +277,11 @@ pub struct AppState {
     /// One-use summaries from unlock, with the watcher flag that invalidates them.
     primeira_lista: Option<(Lista, Arc<AtomicBool>)>,
     local: LocalState,
+    // Only windows open at lock get their old desktop back, once per unlock.
+    #[cfg(not(windows))]
+    locked_list: Option<Geometry>,
+    #[cfg(not(windows))]
+    locked_notes: HashSet<String>,
     local_writable: bool,
     watcher: Option<WatchHandle>,
     locking: bool,
@@ -543,7 +548,10 @@ fn open_note_window(app: &AppHandle, file: &str, id: &str, generation: u64) -> R
         n += 1;
     }
     let pinned = st(app).local.fixadas.contains(&file_key(file));
-    pre_place(app, file);
+    #[cfg(not(windows))]
+    let target = saved_hypr(app, file);
+    #[cfg(not(windows))]
+    pre_place(file, target.as_ref());
     let note_size = (NOTE_SIZE.0 as f64, NOTE_SIZE.1 as f64);
     let b = builder(app, &label, &note_url(file, id)).map_err(|_| "Não foi possível abrir a nota".to_string())?;
     #[cfg(windows)]
@@ -567,7 +575,13 @@ fn open_note_window(app: &AppHandle, file: &str, id: &str, generation: u64) -> R
     // A fast webview can request preferences before build() returns.
     let _ = app.emit_to(label.as_str(), "fixacao-inicial", pinned);
     let _ = app.emit(EV_JANELAS_MUDARAM, ());
+    #[cfg(windows)]
     spawn_placement(app.clone(), file.to_string());
+    #[cfg(not(windows))]
+    {
+        st(app).locked_notes.remove(&file_key(file));
+        spawn_placement(app.clone(), Some(file.to_string()), target, generation);
+    }
     #[cfg(not(windows))]
     if pinned && std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_none() {
         let _ = _w.set_always_on_top(true);
@@ -575,30 +589,43 @@ fn open_note_window(app: &AppHandle, file: &str, id: &str, generation: u64) -> R
     Ok(())
 }
 
+#[cfg(windows)]
 fn saved_geometry(app: &AppHandle, file: &str) -> Option<Geometry> {
     st(app).local.saved_position(&file_key(file))
 }
 
 #[cfg(not(windows))]
 fn saved_hypr(app: &AppHandle, file: &str) -> Option<Geometry> {
-    let mut g = saved_geometry(app, file)?;
-    let monitors = hypr::hyprctl_json(&["monitors"])?;
-    let rect = *hypr::parse_monitor_rects(&monitors).get(&g.monitor)?;
-    // Use that monitor's active workspace, never send a note to a hidden desktop.
-    let screens: Vec<serde_json::Value> = serde_json::from_str(&monitors).ok()?;
-    let screen = screens.iter().find(|m| m["name"].as_str() == Some(g.monitor.as_str()))?;
-    g.workspace = screen["activeWorkspace"]["name"].as_str()?.to_string();
+    let key = file_key(file);
+    let (g, restore) = note_target(&st(app), &key)?;
+    hypr_target(g, &hypr::hyprctl_json(&["monitors"])?, restore)
+}
+
+#[cfg(not(windows))]
+fn note_target(s: &AppState, key: &str) -> Option<(Geometry, bool)> {
+    let restore = s.locked_notes.contains(key) && !s.local.fixadas.contains(key);
+    Some((s.local.saved_position(key)?, restore))
+}
+
+#[cfg(not(windows))]
+fn hypr_target(mut g: Geometry, monitors: &str, restore: bool) -> Option<Geometry> {
+    let rect = *hypr::parse_monitor_rects(monitors).get(&g.monitor)?;
+    // Never restore into a minimized/special workspace. Ordinary manual opens
+    // and pinned notes keep using the visible desktop on the saved monitor.
+    if !restore || !hypr::valid_workspace(&g.workspace) || g.workspace.starts_with("special:") {
+        let screens: Vec<serde_json::Value> = serde_json::from_str(monitors).ok()?;
+        let screen = screens.iter().find(|m| m["name"].as_str() == Some(g.monitor.as_str()))?;
+        g.workspace = screen["activeWorkspace"]["name"].as_str()?.to_string();
+    }
     Some(crate::placement::fit(g, rect))
 }
 
-/// Waits (up to 2 s) for Hyprland to report the new window, then puts it beside the list
-/// window, or leaves it where Hyprland put it (the current workspace) when the list cannot be
-/// found. Its geometry is then recorded.
+/// Reuse the pre-map target even if a poll sampled the new window in the meantime.
+/// None for file indicates the list, which has no note data or pin state.
 #[cfg(not(windows))]
-fn spawn_placement(app: AppHandle, file: String) {
+fn spawn_placement(app: AppHandle, file: Option<String>, target: Option<Geometry>, generation: u64) {
     thread::spawn(move || {
-        let title = note_title(&file);
-        let key = file_key(&file);
+        let title = file.as_deref().map(note_title).unwrap_or_else(|| LIST_TITLE.to_string());
         let deadline = Instant::now() + PLACE_TIMEOUT;
         loop {
             if let Some(clients) = hypr::hyprctl_json(&["clients"]) {
@@ -611,14 +638,23 @@ fn spawn_placement(app: AppHandle, file: String) {
                 if let Some((_, addr, current)) = found {
                     // The pre-placement rule has done its job for this opening.
                     let _ = hypr::clear_place_rule(&title);
+                    let Some(ref file) = file else {
+                        if alive(&app, generation) {
+                            if let Some(g) = target.filter(|g| !same_place(&current, g)) {
+                                let _ = hypr::place_window(&addr, &g);
+                            }
+                        }
+                        return;
+                    };
+                    let key = file_key(file);
                     let open = || {
                         let s = st(&app);
-                        s.key.is_some() && s.janelas.values().any(|f| *f == file)
+                        s.generation == generation && !s.locking && s.key.is_some() && s.janelas.values().any(|f| f == file)
                     };
                     if !open() {
                         return;
                     }
-                    let g = saved_hypr(&app, &file).unwrap_or_else(|| {
+                    let g = target.unwrap_or_else(|| {
                         let base = beside_list_target((current.w, current.h)).unwrap_or_else(|| current.clone());
                         free_spot(&base, &clients, &names, &title)
                     });
@@ -652,9 +688,9 @@ fn spawn_placement(app: AppHandle, file: String) {
 /// showing up elsewhere and being moved. `spawn_placement` still corrects it if the rule did
 /// not apply, and then neutralizes the rule.
 #[cfg(not(windows))]
-fn pre_place(app: &AppHandle, file: &str) {
-    if let Some(saved) = saved_hypr(app, file) {
-        let _ = hypr::set_place_rule(&note_title(file), &saved);
+fn pre_place(file: &str, target: Option<&Geometry>) {
+    if let Some(saved) = target {
+        let _ = hypr::set_place_rule(&note_title(file), saved);
         return;
     }
     let Some(base) = beside_list_target(NOTE_SIZE) else { return };
@@ -682,8 +718,6 @@ fn free_spot(base: &Geometry, clients: &str, names: &HashMap<i64, String>, own_t
     cascade(base, &others, monitor)
 }
 
-#[cfg(windows)]
-fn pre_place(_app: &AppHandle, _file: &str) {}
 
 /// Same workspace, position and size.
 #[cfg(not(windows))]
@@ -713,15 +747,25 @@ fn beside_list_target(note_wh: (i32, i32)) -> Option<Geometry> {
 /// Reads `hyprctl clients` and saves changed geometry of open notes.
 #[cfg(not(windows))]
 fn sync_geometries(app: &AppHandle) {
+    sync_hypr(app, false);
+}
+
+#[cfg(not(windows))]
+fn sync_hypr(app: &AppHandle, at_lock: bool) {
+    let generation = st(app).generation;
     let Some(clients) = hypr::hyprctl_json(&["clients"]) else { return };
     let names = hypr::hyprctl_json(&["monitors"]).map(|j| hypr::parse_monitor_names(&j)).unwrap_or_default();
-    let parsed = hypr::parse_clients(&clients, &names, NOTE_TITLE_PREFIX);
+    let parsed = hypr::parse_clients(&clients, &names, LIST_TITLE);
     let changed = {
         let mut s = st(app);
-        if s.key.is_none() {
+        if s.key.is_none() || s.generation != generation || s.locking != at_lock {
             return;
         }
         let open: HashSet<String> = s.janelas.values().map(|f| file_key(f)).collect();
+        if s.locking && s.local.preferencias.lembrar {
+            s.locked_list = parsed.iter().find(|(t, _, _)| t == LIST_TITLE).map(|(_, _, g)| g.clone());
+            s.locked_notes = open.clone();
+        }
         merge_geometries(&mut s.local.abertas, &parsed, &open)
     };
     if changed {
@@ -927,7 +971,26 @@ fn post_unlock(app: &AppHandle, dir: PathBuf, key: SecretKey) -> Result<(), Stri
     };
     spawn_pollers(app, gen);
     // Unlocking opens only the list; notes open when the user asks for them.
-    open_list(app)?;
+    #[cfg(not(windows))]
+    let target = {
+        let list = st(app).locked_list.take();
+        list.and_then(|g| hypr_target(g, &hypr::hyprctl_json(&["monitors"])?, true))
+    };
+    #[cfg(not(windows))]
+    if let Some(g) = &target {
+        let _ = hypr::set_place_rule(LIST_TITLE, g);
+    }
+    if let Err(e) = open_list(app) {
+        #[cfg(not(windows))]
+        if target.is_some() {
+            let _ = hypr::clear_place_rule(LIST_TITLE);
+        }
+        return Err(e);
+    }
+    #[cfg(not(windows))]
+    if target.is_some() {
+        spawn_placement(app.clone(), None, target, gen);
+    }
     if let Some(w) = app.get_webview_window(UNLOCK_LABEL) {
         let _ = w.destroy();
     }
@@ -1012,6 +1075,11 @@ pub fn do_lock(app: &AppHandle) {
             return;
         }
         s.locking = true;
+        #[cfg(not(windows))]
+        {
+            s.locked_list = None;
+            s.locked_notes.clear();
+        }
         s.primeira_lista = None;
         s.janelas.keys().cloned().collect()
     };
@@ -1020,6 +1088,9 @@ pub fn do_lock(app: &AppHandle) {
     if app.get_webview_window(LIST_LABEL).is_some() {
         labels.push(LIST_LABEL.to_string());
     }
+    #[cfg(not(windows))]
+    sync_hypr(app, true);
+    #[cfg(windows)]
     sync_geometries(app);
     flush_notes(app, &labels, FLUSH_TIMEOUT);
     let unlock_ok = open_unlock(app).is_ok();
@@ -1553,6 +1624,30 @@ mod tests {
 
     fn g(ws: &str, x: i32) -> Geometry {
         Geometry { workspace: ws.into(), monitor: "eDP-1".into(), x, y: 10, w: 300, h: 300 }
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn lock_restores_original_desktop_even_when_another_is_active() {
+        let monitors = r#"[{"name":"eDP-1","x":0,"y":0,"width":1920,"height":1080,"activeWorkspace":{"name":"5"}}]"#;
+        assert_eq!(hypr_target(g("2", 10), monitors, true), Some(g("2", 10)));
+        assert_eq!(hypr_target(g("2", 10), monitors, false), Some(g("5", 10)));
+        assert_eq!(hypr_target(g("special:minimized", 10), monitors, true), Some(g("5", 10)));
+        assert_eq!(hypr_target(g("2", 10), "[]", true), None);
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn only_unpinned_notes_open_at_lock_restore_with_remember_enabled() {
+        let mut s = AppState::default();
+        s.local.abertas.insert(ID.into(), g("2", 10));
+        assert_eq!(note_target(&s, ID), Some((g("2", 10), false)));
+        s.locked_notes.insert(ID.into());
+        assert_eq!(note_target(&s, ID), Some((g("2", 10), true)));
+        s.local.fixadas.insert(ID.into());
+        assert_eq!(note_target(&s, ID), Some((g("2", 10), false)));
+        s.local.preferencias.lembrar = false;
+        assert_eq!(note_target(&s, ID), None);
     }
 
     #[test]

@@ -39,16 +39,18 @@ Por isso:
 
 ## Versões
 
-O código desta árvore corresponde à **1.3.3**. Esta versão reúne o código, os testes e os ícones da série 1.3, sem mudanças de funcionalidade em relação aos instaladores 1.3.2.
+O código desta árvore corresponde à **1.3.4**. No Omarchy, o Sec Notes agora
+lembra a área de trabalho da lista e das notas abertas antes do bloqueio.
+A correção respeita a opção de restaurar posições e mantém o formato do cofre.
 
 Consulte as [releases](https://github.com/jean00-bit/sec-notes/releases) para ver os pacotes disponíveis.
 
-### Downloads da versão anterior
+### Downloads da versão 1.3.4
 
 | Sistema | Versão | Download |
 |---|---|---|
-| Omarchy / Arch Linux (x86_64) | 1.3.2 | [Release `v1.3.2`](https://github.com/jean00-bit/sec-notes/releases/tag/v1.3.2): `Sec-Notes-1.3.2-Omarchy-x64.zip` |
-| Windows 11 (x64) | 1.3.2 | [Release `v1.3.2-windows`](https://github.com/jean00-bit/sec-notes/releases/tag/v1.3.2-windows): `Sec.Notes_1.3.2_x64-setup.exe` |
+| Omarchy / Arch Linux (x86_64) | 1.3.4 | [Release `v1.3.4`](https://github.com/jean00-bit/sec-notes/releases/tag/v1.3.4): `Sec-Notes-1.3.4-Omarchy-x64.zip` |
+| Windows 11 (x64) | 1.3.4 | [Release `v1.3.4-windows`](https://github.com/jean00-bit/sec-notes/releases/tag/v1.3.4-windows): `Sec.Notes_1.3.4_x64-setup.exe` |
 
 As duas versões usam o mesmo formato de cofre e de notas: a mesma pasta abre
 nos dois sistemas com a mesma senha.
@@ -59,12 +61,12 @@ e sincronização sem notas repetidas. A lista completa está nas páginas das
 releases.
 
 > **Antes de atualizar da 1.2 ou anterior:** resolva as notas com a etiqueta
-> "conflito" e atualize todos os computadores que usam o mesmo cofre. A 1.3.2
+> "conflito" e atualize todos os computadores que usam o mesmo cofre. A partir da 1.3.2, o app
 > mostra só a cópia mais recente e apaga a outra ao editar ou excluir a nota.
 
 Os arquivos automáticos de código-fonte das tags históricas `v1.3.2` e
 `v1.3.2-windows` correspondem à 1.2.1. Para compilar a série 1.3, use
-a revisão atual ou a tag da versão 1.3.3 quando publicada.
+a tag `v1.3.4` ou a revisão atual.
 
 **Novidades da 1.2.1 (só Windows):**
 
@@ -83,14 +85,15 @@ a revisão atual ou a tag da versão 1.3.3 quando publicada.
 
 ## Instalar no Omarchy / Arch Linux
 
-Baixe `Sec-Notes-1.3.2-Omarchy-x64.zip` da release `v1.3.2`, extraia, abra um
+Baixe `Sec-Notes-1.3.4-Omarchy-x64.zip` da release `v1.3.4`, extraia, abra um
 terminal na pasta extraída e instale pelo pacman:
 
 ```bash
-sudo pacman -U ./sec-notes-1.3.2-1-x86_64.pkg.tar.zst
+sha256sum -c SHA256SUMS.txt
+sudo pacman -U ./sec-notes-1.3.4-1-x86_64.pkg.tar.zst
 ```
 
-Outra opção é clonar o repositório e rodar `./install.sh`, que compila a 1.3.3, instala
+Outra opção é clonar o repositório e rodar `./install.sh`, que compila a 1.3.4, instala
 em `~/.local` e já grava a regra do Hyprland (`./uninstall.sh` desfaz).
 
 Abra **Sec Notes** pelo launcher. O computador de destino precisa das
@@ -126,7 +129,7 @@ passo do Hyprland acima após a migração.
 
 ## Instalar no Windows 11 (x64)
 
-Baixe `Sec.Notes_1.3.2_x64-setup.exe` da release `v1.3.2-windows`.
+Baixe `Sec.Notes_1.3.4_x64-setup.exe` da release `v1.3.4-windows`.
 Se já tiver uma versão anterior, feche o Sec Notes pelo ícone perto do relógio
 e instale por cima. Execute o instalador e abra **Sec Notes** no menu Iniciar. A instalação é por
 usuário. Se o WebView2 estiver ausente, o instalador usa a internet para
@@ -160,9 +163,10 @@ Instale Rust stable MSVC x64, Visual Studio Build Tools com C++ e Windows SDK, N
   janela.
 - O alfinete fixa a nota. Nas configurações, ajuste a fonte, a opacidade, os atalhos e a restauração da posição. O botão de janelas organiza ou recolhe as notas abertas.
 - Use Ctrl+Alt+N para criar, Ctrl+Alt+L para abrir a lista e Ctrl+Alt+B para bloquear. No Windows os atalhos podem ser globais. No Omarchy funcionam com o app em foco. Para usá-los globalmente, associe no Hyprland os comandos `sec-notes --nova`, `sec-notes` e `sec-notes --bloquear` com o aplicativo em execução.
-- Ao desbloquear, só a lista abre. Cada nota abre quando você pede, ao lado da
-  lista e na área de trabalho atual; notas que cairiam no mesmo lugar ficam em
-  cascata.
+- Ao desbloquear, só a lista abre. No Omarchy, com a restauração de posição
+  ativada, ela volta à área de trabalho onde estava antes do bloqueio.
+  As notas que estavam abertas também voltam às suas áreas na primeira vez
+  que você as reabre. As notas fixadas continuam na área ativa do monitor.
 - A nota salva sozinha cerca de 1 segundo depois que você para de digitar, e
   ao fechar.
 - Quando a tela do computador bloqueia, as notas fecham e o programa pede a
