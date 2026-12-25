@@ -39,7 +39,9 @@ Por isso:
 
 ## Versões
 
-O código desta árvore corresponde à **1.3.3**. Esta versão reúne o código, os testes e os ícones da série 1.3, sem mudanças de funcionalidade em relação aos instaladores 1.3.2.
+O código desta árvore corresponde à **1.3.4**. No Omarchy, o Sec Notes agora
+lembra a área de trabalho da lista e das notas abertas antes do bloqueio.
+A correção respeita a opção de restaurar posições e mantém o formato do cofre.
 
 Consulte as [releases](https://github.com/jean00-bit/sec-notes/releases) para ver os pacotes disponíveis.
 
@@ -64,7 +66,7 @@ releases.
 
 Os arquivos automáticos de código-fonte das tags históricas `v1.3.2` e
 `v1.3.2-windows` correspondem à 1.2.1. Para compilar a série 1.3, use
-a revisão atual ou a tag da versão 1.3.3 quando publicada.
+a revisão atual.
 
 **Novidades da 1.2.1 (só Windows):**
 
@@ -90,7 +92,7 @@ terminal na pasta extraída e instale pelo pacman:
 sudo pacman -U ./sec-notes-1.3.2-1-x86_64.pkg.tar.zst
 ```
 
-Outra opção é clonar o repositório e rodar `./install.sh`, que compila a 1.3.3, instala
+Outra opção é clonar o repositório e rodar `./install.sh`, que compila a 1.3.4, instala
 em `~/.local` e já grava a regra do Hyprland (`./uninstall.sh` desfaz).
 
 Abra **Sec Notes** pelo launcher. O computador de destino precisa das
@@ -160,9 +162,10 @@ Instale Rust stable MSVC x64, Visual Studio Build Tools com C++ e Windows SDK, N
   janela.
 - O alfinete fixa a nota. Nas configurações, ajuste a fonte, a opacidade, os atalhos e a restauração da posição. O botão de janelas organiza ou recolhe as notas abertas.
 - Use Ctrl+Alt+N para criar, Ctrl+Alt+L para abrir a lista e Ctrl+Alt+B para bloquear. No Windows os atalhos podem ser globais. No Omarchy funcionam com o app em foco. Para usá-los globalmente, associe no Hyprland os comandos `sec-notes --nova`, `sec-notes` e `sec-notes --bloquear` com o aplicativo em execução.
-- Ao desbloquear, só a lista abre. Cada nota abre quando você pede, ao lado da
-  lista e na área de trabalho atual; notas que cairiam no mesmo lugar ficam em
-  cascata.
+- Ao desbloquear, só a lista abre. No Omarchy, com a restauração de posição
+  ativada, ela volta à área de trabalho onde estava antes do bloqueio.
+  As notas que estavam abertas também voltam às suas áreas na primeira vez
+  que você as reabre. As notas fixadas continuam na área ativa do monitor.
 - A nota salva sozinha cerca de 1 segundo depois que você para de digitar, e
   ao fechar.
 - Quando a tela do computador bloqueia, as notas fecham e o programa pede a
